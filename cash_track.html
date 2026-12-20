@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cash Track — تتبع الكاش والمصاريف</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #000000;
+            --bg-mid: #050505;
+            --glass-bg: #0a0a0a;
+            --glass-border: rgba(255, 255, 255, 0.16);
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+            background: #000000;
+            color: #ffffff;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+            font-family: 'Inter', 'Cairo', sans-serif;
+        }
+
+        /* Pure Black & White Cards */
+        .glass-card {
+            position: relative;
+            background: #0a0a0a;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 20px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+            transition: border-color 0.2s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.34);
+        }
+
+        .glass-pill {
+            background: #141414;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #e5e5e5;
+        }
+
+        .approx-btn {
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: #141414;
+            color: #9a9a9a;
+            transition: all 0.2s ease;
+        }
+
+        .approx-btn.is-active {
+            border-color: #ffffff;
+            background: #ffffff;
+            color: #000000;
+        }
+
+        .tab-btn.is-active {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: #000000;
+        }
+
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.86);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        /* Calendar Grid Cells */
+        .cal-day {
+            aspect-ratio: 1 / 1;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #111111;
+            color: #d4d4d4;
+            transition: all 0.18s ease;
+            user-select: none;
+        }
+
+        .cal-day:hover {
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #ffffff;
+        }
+
+        .cal-day.is-selected {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: #000000;
+        }
+
+        .cal-day.has-plan::after {
+            content: '';
+            width: 4px;
+            height: 4px;
+            border-radius: 9999px;
+            background: #ffffff;
+            margin-top: 2px;
+        }
+
+        .cal-day.is-selected.has-plan::after {
+            background: #000000;
+        }
+
+        .cal-day.is-today {
+            border-color: #ffffff;
+        }
+
+        /* Strict Numeric-Only Accent Colors */
+        .num-green {
+            color: #22c55e;
+        }
+        .num-red {
+            color: #ef4444;
+        }
+        .num-white {
+            color: #ffffff;
+        }
+
+        /* Collapsible Per-Box Filter Icon & Popover */
+        .box-filter-anchor {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .box-filter-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.3rem 0.55rem;
+            border-radius: 9999px;
+            background: #141414;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #d4d4d4;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .box-filter-trigger:hover,
+        .box-filter-trigger.is-open {
+            border-color: rgba(255, 255, 255, 0.6);
+            color: #ffffff;
+            background: #1a1a1a;
+        }
+        .box-filter-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 9999px;
+            background: #ffffff;
+            display: inline-block;
+        }
+        .box-filter-popover {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            z-index: 40;
+            min-width: 196px;
+            padding: 0.55rem;
+            border-radius: 14px;
+            background: #0a0a0a;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .box-filter-popover.is-open {
+            display: flex;
+        }
+        .box-filter-btn {
+            padding: 0.28rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #111111;
+            color: #a3a3a3;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+        }
+        .box-filter-btn:hover {
+            border-color: rgba(255, 255, 255, 0.4);
+            color: #ffffff;
+        }
+        .box-filter-btn.is-active {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: #000000;
+        }
+
+        /* Subtle Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.22);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.42);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-30 w-full border-b border-white/15 bg-black/95">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-neutral-900 border border-white/25 flex items-center justify-center text-white font-black text-lg">
+                    ₵
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black tracking-tight text-white leading-none">
+                        Cash Track
+                    </h1>
+                    <p class="text-[11px] text-neutral-400 font-semibold mt-0.5">
+                        إدارة الكاش والمصاريف والخطط المالية • EGP
+                    </p>
+                </div>
+            </div>
+
+            <!-- Main Two Tabs + Backup Controls -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="glass-pill p-1 rounded-full flex items-center gap-1">
+                    <button id="tab-home-btn" type="button" class="tab-btn is-active px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold border border-transparent transition cursor-pointer">
+                        الرئيسية (Home)
+                    </button>
+                    <button id="tab-assistant-btn" type="button" class="tab-btn relative px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold text-neutral-300 border border-transparent transition cursor-pointer flex items-center gap-1.5">
+                        <span>المساعد (Assistant)</span>
+                        <span id="assistant-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-white text-black text-[10px] font-black items-center justify-center">0</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button id="export-json-btn" type="button" title="تصدير نسخة احتياطية JSON" class="glass-pill hover:border-white/50 text-white px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer">
+                        تصدير JSON
+                    </button>
+                    <label title="استيراد نسخة احتياطية JSON" class="glass-pill hover:border-white/50 text-white px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer">
+                        استيراد
+                        <input id="import-json-input" type="file" accept="application/json" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner (No alert/confirm) -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] glass-pill border-white/40 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white shadow-2xl"></div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+        <!-- HOME TAB -->
+        <section id="view-home" class="space-y-5">
+            <!-- Primary 2x2 Grid + 5th Full-Width Financial Plans Card -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                <!-- 1. Current Balance Card -->
+                <div id="card-balance" class="glass-card p-5 sm:p-6 cursor-pointer flex flex-col justify-between min-h-[210px]">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Current Balance</div>
+                            <h2 class="text-lg font-extrabold text-white mt-0.5">الرصيد الحالي (الفلوس اللي معايا)</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-900 border border-white/20 text-neutral-200">تعديل يدوي</span>
+                    </div>
+
+                    <div class="my-4 flex items-baseline gap-2 flex-wrap">
+                        <span id="balance-display" class="text-3xl sm:text-4xl font-black tabular-nums num-green">0</span>
+                        <span class="text-sm font-extrabold text-neutral-400">EGP</span>
+                        <span id="balance-approx-tag" class="hidden px-2 py-0.5 rounded-full text-xs font-extrabold bg-neutral-900 border border-white/25 text-white">تقريباً ≈</span>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs text-neutral-400 border-t border-white/10 pt-3">
+                        <span id="balance-note-preview" class="truncate max-w-[72%]">اضغط لتعديل المبلغ أو إضافة ملاحظة</span>
+                        <span class="text-white font-bold">تعديل ←</span>
+                    </div>
+                </div>
+                <!-- 2. Expenses Card (Collapsible Filter Icon) -->
+                <div class="glass-card p-5 sm:p-6 flex flex-col justify-between gap-3 min-h-[210px] overflow-visible">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Expenses</div>
+                            <h2 class="text-lg font-extrabold text-white mt-0.5">المصاريف</h2>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="expenses-period-label" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-900 border border-white/20 text-neutral-200">اليوم</span>
+                            <div class="box-filter-anchor" data-box-filter="expenses"></div>
+                        </div>
+                    </div>
+
+                    <!-- Clickable chart trigger area -->
+                    <div id="open-expenses-chart-area" class="p-3 rounded-xl bg-neutral-950 border border-white/10 hover:border-white/35 transition cursor-pointer flex items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-baseline gap-2 flex-wrap">
+                                <span id="expenses-total-display" class="text-2xl sm:text-3xl font-black tabular-nums num-white">0</span>
+                                <span class="text-xs font-extrabold text-neutral-400">EGP</span>
+                                <span id="expenses-approx-tag" class="hidden text-[11px] font-bold text-neutral-300">تقريباً ≈</span>
+                            </div>
+                            <div class="text-[11px] text-neutral-400 mt-1">اضغط هنا لفتح التشارت والتفاصيل</div>
+                        </div>
+                        <!-- Mini Sparkline Preview (Monochrome) -->
+                        <div id="expenses-mini-chart" class="w-24 h-12 flex items-end justify-end gap-1"></div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <button id="open-add-expense-btn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                            <span class="text-lg leading-none">+</span>
+                            <span>إضافة مصروف</span>
+                        </button>
+                        <button id="open-categories-btn" type="button" class="py-2.5 px-3.5 rounded-xl glass-pill hover:border-white/50 text-white font-bold text-xs transition cursor-pointer">
+                            الفئات
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Debts Card (Monochrome card, ONLY numeric total in red) -->
+                <div id="card-debts" class="glass-card p-5 sm:p-6 cursor-pointer flex flex-col justify-between gap-3 min-h-[210px] overflow-visible">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Debts</div>
+                            <h2 class="text-lg font-extrabold text-white mt-0.5">الديون (الفلوس اللي عليا)</h2>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-900 border border-white/20 text-neutral-200">التفاصيل</span>
+                            <div class="box-filter-anchor" data-box-filter="debts"></div>
+                        </div>
+                    </div>
+
+                    <div class="my-2 flex items-baseline gap-2 flex-wrap">
+                        <span id="debts-total-display" class="text-3xl sm:text-4xl font-black tabular-nums num-red">0</span>
+                        <span class="text-sm font-extrabold text-neutral-400">EGP</span>
+                        <span id="debts-approx-tag" class="hidden px-2 py-0.5 rounded-full text-xs font-extrabold bg-neutral-900 border border-white/25 text-white">تقريباً ≈</span>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs text-neutral-400 border-t border-white/10 pt-3">
+                        <span id="debts-count-label">0 ديون مسجلة في المدة</span>
+                        <span class="font-bold text-white">عرض / إضافة +</span>
+                    </div>
+                </div>
+
+                <!-- 4. Periodic Income Card (Monochrome card, ONLY numeric total in green) -->
+                <div class="glass-card p-5 sm:p-6 flex flex-col justify-between gap-3 min-h-[210px] overflow-visible">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Periodic Income</div>
+                            <h2 class="text-lg font-extrabold text-white mt-0.5">الدخل الدوري</h2>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="periodic-count-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-neutral-900 border border-white/20 text-neutral-200">0 مصادر</span>
+                            <div class="box-filter-anchor" data-box-filter="periodic"></div>
+                        </div>
+                    </div>
+
+                    <div class="my-2 flex items-baseline gap-2 flex-wrap">
+                        <span id="periodic-expected-display" class="text-3xl sm:text-4xl font-black tabular-nums num-green">0</span>
+                        <span class="text-sm font-extrabold text-neutral-400">EGP</span>
+                        <span class="text-[11px] text-neutral-400">متوقع</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-1">
+                        <button id="open-periodic-list-btn" type="button" class="flex-1 py-2.5 px-3 rounded-xl glass-pill hover:border-white/50 text-white font-bold text-xs sm:text-sm transition cursor-pointer">
+                            المتابعة والتحصيل
+                        </button>
+                        <button id="open-add-periodic-btn" type="button" class="py-2.5 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-xs sm:text-sm transition cursor-pointer">
+                            + إضافة دخل
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Financial Plans Card (Collapsible Filter Icon) -->
+            <div class="glass-card p-5 sm:p-6 flex flex-col gap-4 overflow-visible">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-neutral-900 border border-white/20 text-neutral-200">Financial Plans</span>
+                            <span id="plans-summary-badge" class="text-xs font-bold text-neutral-400">0 خطط قادمة</span>
+                            <div class="box-filter-anchor" data-box-filter="plans"></div>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white">الخطط المالية المستقبلية (Add Financial Plans)</h2>
+                        <p class="text-xs sm:text-sm text-neutral-400">خطّط لمشترياتك وأهدافك ليوم واحد أو أكثر حتى سنة قادمة، والمساعد سيسألك عند حلول موعدها.</p>
+                    </div>
+                    <button id="open-plans-btn" type="button" class="shrink-0 py-3 px-6 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-sm transition cursor-pointer">
+                        فتح الكالندر والخطط
+                    </button>
+                </div>
+                <div id="plans-inline-preview" class="space-y-2"></div>
+            </div>
+
+            <!-- Recent Expenses Preview -->
+            <div class="glass-card p-5 sm:p-6 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-extrabold text-white">آخر المصاريف المسجلة (في فلتر المصاريف الحالي)</h3>
+                    <button id="open-chart-from-list-btn" type="button" class="text-xs font-bold text-neutral-300 hover:text-white cursor-pointer">عرض التشارت ←</button>
+                </div>
+                <div id="recent-expenses-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            </div>
+        </section>
+
+        <!-- ASSISTANT TAB (Messenger-style interactive drawer/view) -->
+        <section id="view-assistant" class="hidden space-y-4">
+            <div class="glass-card flex flex-col h-[76vh] min-h-[520px]">
+                <div class="p-4 sm:p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-neutral-900 border border-white/25 flex items-center justify-center text-white font-black text-sm">
+                            AI
+                        </div>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-extrabold text-white">مساعد Cash Track</h2>
+                            <p class="text-[11px] text-neutral-400 font-semibold">مراجعة نهاية الشهر • الديون • الدخل الدوري • الخطط المالية</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="run-checkin-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-white hover:bg-neutral-200 text-black text-xs font-extrabold transition cursor-pointer">
+                            فحص ومراجعة الآن
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Searchable Permanent History Bar -->
+                <div class="px-4 py-2.5 border-b border-white/10 bg-neutral-950">
+                    <input id="assistant-search" type="text" placeholder="ابحث في سجل المحادثات الدائم..." class="w-full bg-neutral-900 border border-white/15 rounded-full px-4 py-1.5 text-xs text-white placeholder-neutral-500 outline-none focus:border-white">
+                </div>
+
+                <!-- Chat Messages Feed -->
+                <div id="assistant-feed" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3"></div>
+
+                <!-- Quick User Input -->
+                <form id="assistant-form" class="p-3 sm:p-4 border-t border-white/10 flex items-center gap-2 bg-neutral-950">
+                    <input id="assistant-input" type="text" placeholder="اكتب ملاحظة أو سؤال للمساعد ليُحفظ في السجل..." class="flex-1 bg-neutral-900 border border-white/15 rounded-full px-4 py-2 text-xs sm:text-sm text-white placeholder-neutral-500 outline-none focus:border-white">
+                    <button type="submit" class="px-5 py-2 rounded-full bg-white hover:bg-neutral-200 text-black font-black text-xs sm:text-sm transition cursor-pointer">
+                        إرسال
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODALS -->
+
+    <!-- 1. Balance Edit Modal -->
+    <div id="modal-balance" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">تعديل الرصيد الحالي</h3>
+                <button type="button" data-close-modal="modal-balance" class="w-8 h-8 rounded-full glass-pill text-neutral-300 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3">
+                <label class="block text-xs font-bold text-neutral-300">المبلغ (EGP)</label>
+                <div class="flex items-center gap-2">
+                    <input id="balance-input" type="number" step="any" class="flex-1 bg-neutral-950 border border-white/20 rounded-xl px-4 py-2.5 text-lg font-black tabular-nums text-white outline-none focus:border-white">
+                    <button id="balance-approx-toggle" type="button" title="مبلغ تقريبي" class="approx-btn px-3.5 py-2.5 rounded-xl font-black text-lg cursor-pointer">≈</button>
+                </div>
+                <label class="block text-xs font-bold text-neutral-300">ملاحظات (اختياري)</label>
+                <textarea id="balance-notes-input" rows="2" placeholder="مثلاً: كاش في المحفظة + حساب بنكي" class="w-full bg-neutral-950 border border-white/20 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-white"></textarea>
+            </div>
+            <button id="save-balance-btn" type="button" class="w-full py-2.5 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-sm transition cursor-pointer">حفظ الرصيد</button>
+        </div>
+    </div>
+
+    <!-- 2. Unfolding Expenses Chart Modal (click outside to fold back) -->
+    <div id="modal-expenses-chart" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-3xl p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-extrabold text-white">تشارت المصاريف والتفاصيل</h3>
+                    <p id="chart-modal-subtitle" class="text-xs text-neutral-400">تحليل الصرف حسب الفلتر الحالي (اضغط خارج النافذة للإغلاق)</p>
+                </div>
+                <button type="button" data-close-modal="modal-expenses-chart" class="w-8 h-8 rounded-full glass-pill text-neutral-300 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div id="chart-svg-container" class="w-full p-4 rounded-xl bg-neutral-950 border border-white/10 min-h-[240px] flex items-center justify-center"></div>
+            <div id="chart-variance-summary" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+            <div id="chart-category-breakdown" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+    </div>
+
+    <!-- 3. Add Expense Modal -->
+    <div id="modal-add-expense" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">إضافة مصروف جديد</h3>
+                <button type="button" data-close-modal="modal-add-expense" class="w-8 h-8 rounded-full glass-pill text-neutral-300 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-neutral-300 mb-1">التاريخ</label>
+                    <input id="exp-date-input" type="date" class="w-full bg-neutral-950 border border-white/20 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-neutral-300 mb-1">الفئة (Category)</label>
+                    <select id="exp-cat-select" class="w-full bg-neutral-950 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-white"></select>
+                </div>
+                <div id="exp-subcat-wrap" class="hidden">
+                    <label class="block text-xs font-bold text-neutral-300 mb-1">فئة فرعية (اختياري)</label>
+                    <select id="exp-subcat-select" class="w-full bg-neutral-950 border border-white/20 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-white"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-neutral-300 mb-1">المبلغ (EGP)</label>
+                    <div class="flex items-center gap-2">
+                        <input id="exp-amount-input" type="number" step="any" placeholder="0" class="flex-1 bg-neutral-950 border border-white/20 rounded-xl px-4 py-2.5 text-lg font-black tabular-nums text-white outline-none focus:border-white">
+                        <button id="exp-approx-toggle" type="button" title="مبلغ تقريبي" class="approx-btn px-3.5 py-2.5 rounded-xl font-black text-lg cursor-pointer">≈</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-neutral-300 mb-1">ملاحظات (اختياري)</label>
+                    <input id="exp-note-input" type="text" placeholder="تفاصيل إضافية..." class="w-full bg-neutral-950 border border-white/20 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-white">
+                </div>
+            </div>
+            <button id="save-expense-btn" type="button" class="w-full py-2.5 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-sm transition cursor-pointer">حفظ المصروف</button>
+        </div>
+    </div>
+
+    <!-- 4. Categories Manager Modal -->
+    <div id="modal-categories" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-lg p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">إدارة الفئات والأيقونات</h3>
+                <button type="button" data-close-modal="modal-categories" class="w-8 h-8 rounded-full glass-pill text-neutral-300 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div class="p-4 rounded-xl bg-neutral-950 border border-white/10 space-y-3">
+                <h4 class="text-xs font-extrabold text-white">إضافة فئة جديدة</h4>
+                <div class="flex items-center gap-2">
+                    <input id="new-cat-name" type="text" placeholder="اسم الفئة..." class="flex-1 bg-neutral-900 border border-white/15 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    <button id="add-cat-btn" type="button" class="px-4 py-2 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs cursor-pointer">إضافة</button>
+                </div>
+                <div id="icon-picker" class="flex items-center gap-1.5 flex-wrap"></div>
+            </div>
+            <div class="p-4 rounded-xl bg-neutral-950 border border-white/10 space-y-3">
+                <h4 class="text-xs font-extrabold text-white">إضافة فئة فرعية (Subcategory)</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select id="subcat-parent-select" class="bg-neutral-900 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none"></select>
+                    <input id="new-subcat-name" type="text" placeholder="اسم الفئة الفرعية..." class="bg-neutral-900 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                </div>
+                <button id="add-subcat-btn" type="button" class="w-full py-2 rounded-xl glass-pill hover:border-white/50 text-white font-bold text-xs cursor-pointer">+ إضافة فئة فرعية</button>
+            </div>
+            <div id="categories-list" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- 5. Debts Modal -->
+    <div id="modal-debts" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-lg p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">الديون وتفاصيلها (Debts)</h3>
+                <button type="button" data-close-modal="modal-debts" class="w-8 h-8 rounded-full glass-pill text-neutral-300 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div class="p-4 rounded-xl bg-neutral-950 border border-white/15 space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input id="debt-person-input" type="text" placeholder="اسم الشخص / المصدر" class="bg-neutral-900 border border-white/20 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                    <input id="debt-date-input" type="date" class="bg-neutral-900 border border-white/20 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="debt-amount-input" type="number" step="any" placeholder="المبلغ (EGP)" class="flex-1 bg-neutral-900 border border-white/20 rounded-xl px-3 py-2 text-sm font-black tabular-nums text-white outline-none">
+                    <button id="debt-approx-toggle" type="button" class="approx-btn px-3 py-2 rounded-xl font-black text-base cursor-pointer">≈</button>
+                </div>
+                <input id="debt-note-input" type="text" placeholder="ملاحظات / سبب الدين..." class="w-full bg-neutral-900 border border-white/20 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                <button id="save-debt-btn" type="button" class="w-full py-2 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs cursor-pointer">+ إضافة دين</button>
+            </div>
+            <div id="debts-detail-list" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- 6. Add Periodic Income Modal -->
+    <div id="modal-add-periodic" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">إضافة دخل دوري</h3>
+                <button type="button" data-close-modal="modal-add-periodic" class="w-8 h-8 rounded-full glass-pill text-neutral-300 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3">
+                <input id="per-title-input" type="text" placeholder="عنوان الدخل (مثلاً: شغل ثابت)" class="w-full bg-neutral-950 border border-white/20 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-white">
+                <input id="per-sub-input" type="text" placeholder="فئة فرعية / تفاصيل" class="w-full bg-neutral-950 border border-white/20 rounded-xl px-4 py-2 text-sm text-white outline-none focus:border-white">
+                <div class="flex items-center gap-2">
+                    <input id="per-amount-input" type="number" step="any" placeholder="المبلغ المتوقع (EGP)" class="flex-1 bg-neutral-950 border border-white/20 rounded-xl px-4 py-2 text-base font-black tabular-nums text-white outline-none focus:border-white">
+                    <button id="per-approx-toggle" type="button" class="approx-btn px-3.5 py-2 rounded-xl font-black text-base cursor-pointer">≈</button>
+                </div>
+                <select id="per-freq-select" class="w-full bg-neutral-950 border border-white/20 rounded-xl px-4 py-2 text-sm text-white outline-none">
+                    <option value="monthly">شهري (Monthly)</option>
+                    <option value="weekly">أسبوعي (Weekly)</option>
+                    <option value="yearly">سنوي (Yearly)</option>
+                </select>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-neutral-400 mb-1">من يوم</label>
+                        <input id="per-start-day" type="number" min="1" max="31" value="1" class="w-full bg-neutral-950 border border-white/20 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-neutral-400 mb-1">إلى يوم (اختياري)</label>
+                        <input id="per-end-day" type="number" min="1" max="31" value="7" class="w-full bg-neutral-950 border border-white/20 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                    </div>
+                </div>
+            </div>
+            <button id="save-periodic-btn" type="button" class="w-full py-2.5 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-sm cursor-pointer">حفظ الدخل الدوري</button>
+        </div>
+    </div>
+
+    <!-- 7. Periodic Income List & Check-in Modal -->
+    <div id="modal-periodic-list" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-lg p-6 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">مصادر الدخل الدوري والتحصيل</h3>
+                <button type="button" data-close-modal="modal-periodic-list" class="w-8 h-8 rounded-full glass-pill text-neutral-300 hover:text-white cursor-pointer">✕</button>
+            </div>
+            <div id="periodic-list-container" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- 8. Financial Plans & Multi-Day Calendar Modal -->
+    <div id="modal-plans" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white">الخطط المالية المستقبلية</h3>
+                <button type="button" data-close-modal="modal-plans" class="w-8 h-8 rounded-full glass-pill text-neutral-300 hover:text-white cursor-pointer">✕</button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                    <button id="cal-prev-month" type="button" class="px-3 py-1 rounded-full glass-pill text-xs font-bold cursor-pointer">◀</button>
+                    <span id="cal-month-label" class="text-sm font-extrabold text-white min-w-[130px] text-center"></span>
+                    <button id="cal-next-month" type="button" class="px-3 py-1 rounded-full glass-pill text-xs font-bold cursor-pointer">▶</button>
+                </div>
+                <button id="cal-multi-toggle" type="button" class="px-3 py-1 rounded-full text-xs font-bold border border-white/20 bg-neutral-900 text-neutral-300 cursor-pointer">
+                    تحديد متعدد: إيقاف
+                </button>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-neutral-400">
+                <div>ح</div><div>ن</div><div>ث</div><div>ر</div><div>خ</div><div>ج</div><div>س</div>
+            </div>
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+
+            <div class="p-4 rounded-xl bg-neutral-950 border border-white/15 space-y-2.5">
+                <div class="text-xs font-bold text-neutral-300">
+                    الأيام المحددة: <span id="selected-dates-label" class="text-white">اضغط على يوم أو أكثر</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input id="plan-title-input" type="text" placeholder="الهدف / المشتريات المخطط لها..." class="bg-neutral-900 border border-white/20 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                    <input id="plan-amount-input" type="number" step="any" placeholder="المبلغ المتوقع (EGP)" class="bg-neutral-900 border border-white/20 rounded-xl px-3 py-2 text-xs font-black tabular-nums text-white outline-none">
+                </div>
+                <button id="save-plan-btn" type="button" class="w-full py-2 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs cursor-pointer">+ حفظ الخطة المالية</button>
+            </div>
+
+            <div class="space-y-2">
+                <h4 class="text-xs font-extrabold text-neutral-300">سجل الخطط المالية (محفوظ دائماً)</h4>
+                <div id="plans-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'cash_track_app_v2';
+            const ICON_CHOICES = ['🍔', '☕', '👛', '🤝', '🚀', '👕', '🎉', '🚲', '✈️', '🏠', '📱', '💊', '🎓', '🛒', '⚡', '🎁'];
+
+            function todayStr() {
+                const d = new Date();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+
+            function defaultFilter() {
+                return { mode: 'day', from: todayStr(), to: todayStr() };
+            }
+
+            function defaultData() {
+                return {
+                    balance: { amount: 0, approx: false, notes: '' },
+                    categories: [
+                        { id: 'food', name: 'أكل وشرب', icon: '🍔', subs: [] },
+                        { id: 'pocket', name: 'مصروف جيب (Pocket Money)', icon: '👛', subs: [] },
+                        { id: 'loan', name: 'سلفة', icon: '🤝', subs: [] },
+                        { id: 'thabit', name: 'بزنس ثابت (Thabit)', icon: '🚀', subs: [] },
+                        { id: 'clothes', name: 'لبس', icon: '👕', subs: [] },
+                        { id: 'fun', name: 'رفاهية', icon: '🎉', subs: ['عجلة', 'سفر'] }
+                    ],
+                    expenses: [],
+                    debts: [],
+                    periodic: [],
+                    plans: [],
+                    chatHistory: [
+                        {
+                            id: 'welcome-msg',
+                            sender: 'bot',
+                            text: 'أهلاً بك في مساعد Cash Track! أنا هنا للمتابعة معاك في مراجعة نهاية الشهر، وتحصيل الدخل الدوري، والديون، والخطط المالية. كل محادثاتنا محفوظة دائماً هنا.',
+                            ts: new Date().toISOString(),
+                            actions: []
+                        }
+                    ],
+                    filters: {
+                        expenses: defaultFilter(),
+                        debts: defaultFilter(),
+                        periodic: { mode: 'month', from: todayStr(), to: todayStr() },
+                        plans: { mode: 'year', from: todayStr(), to: todayStr() }
+                    }
+                };
+            }
+
+            function loadData() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cash_track_app_v1');
+                    if (!raw) return defaultData();
+                    const parsed = JSON.parse(raw);
+                    const def = defaultData();
+                    const merged = Object.assign(def, parsed);
+                    merged.filters = Object.assign(def.filters, parsed.filters || {});
+                    return merged;
+                } catch (err) {
+                    return defaultData();
+                }
+            }
+
+            let state = loadData();
+            let selectedIcon = ICON_CHOICES[0];
+            let calCursor = new Date();
+            let calMultiMode = false;
+            let selectedPlanDates = [todayStr()];
+            let tempApprox = { balance: false, expense: false, debt: false, periodic: false };
+            let openFilterBox = null;
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (err) {
+                    showToast('تعذر الحفظ المحلي — مساحة التخزين ممتلئة');
+                }
+            }
+
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.remove('hidden');
+                clearTimeout(showToast._t);
+                showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+            }
+
+            function fmt(num) {
+                return Number(num || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            }
+
+            function getFilterRange(boxKey) {
+                const f = (state.filters && state.filters[boxKey]) ? state.filters[boxKey] : defaultFilter();
+                const now = new Date();
+                const tStr = todayStr();
+                const mode = f.mode;
+                if (mode === 'day') return { from: tStr, to: tStr, label: 'اليوم' };
+                if (mode === 'week') {
+                    const s = new Date(now);
+                    s.setDate(now.getDate() - 6);
+                    return { from: s.toISOString().slice(0, 10), to: tStr, label: 'آخر أسبوع' };
+                }
+                if (mode === 'month') {
+                    const s = new Date(now.getFullYear(), now.getMonth(), 1);
+                    const e = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    return { from: s.toISOString().slice(0, 10), to: e.toISOString().slice(0, 10), label: 'هذا الشهر' };
+                }
+                if (mode === 'year') {
+                    return { from: `${now.getFullYear()}-01-01`, to: `${now.getFullYear() + 1}-12-31`, label: 'السنة' };
+                }
+                return {
+                    from: f.from || tStr,
+                    to: f.to || tStr,
+                    label: `${f.from || tStr} → ${f.to || tStr}`
+                };
+            }
+
+            function inRange(dateStr, range) {
+                if (!dateStr) return false;
+                return dateStr >= range.from && dateStr <= range.to;
+            }
+
+            function periodicMatchesFilter(p, boxKey) {
+                const f = state.filters[boxKey] || { mode: 'month' };
+                if (f.mode === 'year' || f.mode === 'custom') return true;
+                if (f.mode === 'month') return p.freq === 'monthly' || p.freq === 'weekly';
+                if (f.mode === 'week') return p.freq === 'weekly' || p.freq === 'monthly';
+                if (f.mode === 'day') {
+                    const d = new Date().getDate();
+                    const start = Number(p.startDay || 1);
+                    const end = Number(p.endDay || start);
+                    return d >= start && d <= end;
+                }
+                return true;
+            }
+
+            function renderBoxFilters() {
+                const modes = [
+                    { key: 'day', label: 'يوم' },
+                    { key: 'week', label: 'أسبوع' },
+                    { key: 'month', label: 'شهر' },
+                    { key: 'year', label: 'سنة' },
+                    { key: 'custom', label: 'مخصص' }
+                ];
+                const defaultModes = {
+                    expenses: 'day',
+                    debts: 'day',
+                    periodic: 'month',
+                    plans: 'year'
+                };
+                const modeLabelMap = Object.fromEntries(modes.map((m) => [m.key, m.label]));
+
+                document.querySelectorAll('[data-box-filter]').forEach((wrap) => {
+                    const boxKey = wrap.getAttribute('data-box-filter');
+                    const cur = state.filters[boxKey] || defaultFilter();
+                    const isOpen = openFilterBox === boxKey;
+                    const isNonDefault = cur.mode !== defaultModes[boxKey];
+                    const activeBadge = isNonDefault
+                        ? `<span>${modeLabelMap[cur.mode] || 'مخصص'}</span><span class="box-filter-dot"></span>`
+                        : '';
+
+                    wrap.innerHTML = `
+                        <button type="button" data-bf-toggle="${boxKey}" title="تصفية" aria-label="تصفية" class="box-filter-trigger ${isOpen ? 'is-open' : ''}">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                            </svg>
+                            ${activeBadge}
+                        </button>
+                        <div class="box-filter-popover ${isOpen ? 'is-open' : ''}" data-bf-popover="${boxKey}">
+                            <div class="grid grid-cols-3 gap-1.5">
+                                ${modes.map((m) => `
+                                    <button type="button" data-bf-box="${boxKey}" data-bf-mode="${m.key}" class="box-filter-btn ${cur.mode === m.key ? 'is-active' : ''}">${m.label}</button>
+                                `).join('')}
+                            </div>
+                            <div class="${cur.mode === 'custom' ? 'flex' : 'hidden'} flex-col gap-1.5 pt-2 mt-1 border-t border-white/10 text-[10px] text-neutral-400">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>من</span>
+                                    <input type="date" data-bf-from="${boxKey}" value="${cur.from || todayStr()}" class="flex-1 bg-black border border-white/20 rounded-lg px-2 py-1 text-white text-[10px] outline-none">
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>إلى</span>
+                                    <input type="date" data-bf-to="${boxKey}" value="${cur.to || todayStr()}" class="flex-1 bg-black border border-white/20 rounded-lg px-2 py-1 text-white text-[10px] outline-none">
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                document.querySelectorAll('[data-bf-toggle]').forEach((btn) => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const boxKey = btn.getAttribute('data-bf-toggle');
+                        openFilterBox = openFilterBox === boxKey ? null : boxKey;
+                        renderBoxFilters();
+                    });
+                });
+
+                document.querySelectorAll('[data-bf-popover]').forEach((pop) => {
+                    pop.addEventListener('click', (e) => e.stopPropagation());
+                });
+
+                document.querySelectorAll('[data-bf-box]').forEach((btn) => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const boxKey = btn.getAttribute('data-bf-box');
+                        const mode = btn.getAttribute('data-bf-mode');
+                        state.filters[boxKey] = Object.assign(defaultFilter(), state.filters[boxKey], { mode });
+                        if (mode !== 'custom') {
+                            openFilterBox = null;
+                        }
+                        saveState();
+                        renderAll();
+                    });
+                });
+                document.querySelectorAll('[data-bf-from]').forEach((inp) => {
+                    inp.addEventListener('click', (e) => e.stopPropagation());
+                    inp.addEventListener('change', (e) => {
+                        const boxKey = inp.getAttribute('data-bf-from');
+                        state.filters[boxKey].from = e.target.value;
+                        saveState();
+                        renderAll();
+                    });
+                });
+                document.querySelectorAll('[data-bf-to]').forEach((inp) => {
+                    inp.addEventListener('click', (e) => e.stopPropagation());
+                    inp.addEventListener('change', (e) => {
+                        const boxKey = inp.getAttribute('data-bf-to');
+                        state.filters[boxKey].to = e.target.value;
+                        saveState();
+                        renderAll();
+                    });
+                });
+            }
+
+            // Close any open filter popover when clicking outside
+            document.addEventListener('click', () => {
+                if (openFilterBox !== null) {
+                    openFilterBox = null;
+                    renderBoxFilters();
+                }
+            });
+
+            // Debts
+            document.getElementById('card-debts').addEventListener('click', () => {
+                document.getElementById('debt-date-input').value = todayStr();
+                renderDebtsModal();
+                openModal('modal-debts');
+            });
+            document.getElementById('save-debt-btn').addEventListener('click', () => {
+                const person = document.getElementById('debt-person-input').value.trim();
+                const amount = Number(document.getElementById('debt-amount-input').value || 0);
+                if (!person || amount <= 0) return showToast('أدخل اسم الشخص والمبلغ');
+                state.debts.push({
+                    id: 'd-' + Date.now(),
+                    person,
+                    date: document.getElementById('debt-date-input').value || todayStr(),
+                    amount,
+                    approx: tempApprox.debt,
+                    note: document.getElementById('debt-note-input').value.trim()
+                });
+                document.getElementById('debt-person-input').value = '';
+                document.getElementById('debt-amount-input').value = '';
+                document.getElementById('debt-note-input').value = '';
+                tempApprox.debt = false;
+                document.getElementById('debt-approx-toggle').classList.remove('is-active');
+                saveState();
+                renderDebtsModal();
+                renderAll();
+                showToast('تم تسجيل الدين');
+            });
+
+            // Periodic
+            document.getElementById('open-add-periodic-btn').addEventListener('click', () => {
+                tempApprox.periodic = false;
+                document.getElementById('per-approx-toggle').classList.remove('is-active');
+                openModal('modal-add-periodic');
+            });
+            document.getElementById('open-periodic-list-btn').addEventListener('click', () => {
+                renderPeriodicListModal();
+                openModal('modal-periodic-list');
+            });
+            document.getElementById('save-periodic-btn').addEventListener('click', () => {
+                const title = document.getElementById('per-title-input').value.trim();
+                const amount = Number(document.getElementById('per-amount-input').value || 0);
+                if (!title || amount <= 0) return showToast('أدخل عنوان الدخل والمبلغ');
+                state.periodic.push({
+                    id: 'p-' + Date.now(),
+                    title,
+                    sub: document.getElementById('per-sub-input').value.trim(),
+                    amount,
+                    approx: tempApprox.periodic,
+                    freq: document.getElementById('per-freq-select').value,
+                    startDay: Number(document.getElementById('per-start-day').value || 1),
+                    endDay: Number(document.getElementById('per-end-day').value || 1)
+                });
+                document.getElementById('per-title-input').value = '';
+                document.getElementById('per-sub-input').value = '';
+                document.getElementById('per-amount-input').value = '';
+                saveState();
+                closeModal('modal-add-periodic');
+                renderAll();
+                showToast('تمت إضافة الدخل الدوري');
+            });
+
+            // Plans & Calendar
+            document.getElementById('open-plans-btn').addEventListener('click', () => {
+                renderCalendar();
+                openModal('modal-plans');
+            });
+            document.getElementById('cal-prev-month').addEventListener('click', () => {
+                calCursor.setMonth(calCursor.getMonth() - 1);
+                renderCalendar();
+            });
+            document.getElementById('cal-next-month').addEventListener('click', () => {
+                calCursor.setMonth(calCursor.getMonth() + 1);
+                renderCalendar();
+            });
+            document.getElementById('cal-multi-toggle').addEventListener('click', (e) => {
+                calMultiMode = !calMultiMode;
+                e.currentTarget.textContent = calMultiMode ? 'تحديد متعدد: مفعّل' : 'تحديد متعدد: إيقاف';
+                e.currentTarget.classList.toggle('border-sky-400', calMultiMode);
+                e.currentTarget.classList.toggle('text-sky-200', calMultiMode);
+            });
+            document.getElementById('save-plan-btn').addEventListener('click', () => {
+                const title = document.getElementById('plan-title-input').value.trim();
+                const amount = Number(document.getElementById('plan-amount-input').value || 0);
+                if (!title || amount <= 0 || selectedPlanDates.length === 0) return showToast('اختر يوماً واكتب الهدف والمبلغ');
+                state.plans.push({
+                    id: 'pl-' + Date.now(),
+                    title,
+                    amount,
+                    dates: [...selectedPlanDates].sort(),
+                    status: 'pending'
+                });
+                document.getElementById('plan-title-input').value = '';
+                document.getElementById('plan-amount-input').value = '';
+                saveState();
+                renderCalendar();
+                renderAll();
+                showToast('تم حفظ الخطة المالية');
+            });
+
+            // Assistant
+            document.getElementById('run-checkin-btn').addEventListener('click', runAssistantCheckin);
+            document.getElementById('assistant-search').addEventListener('input', renderAssistant);
+            document.getElementById('assistant-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const inp = document.getElementById('assistant-input');
+                const txt = inp.value.trim();
+                if (!txt) return;
+                inp.value = '';
+                addUserMessage(txt);
+                addBotMessage('تم حفظ ملاحظتك في السجل الدائم للمساعد.');
+            });
+
+            // Export / Import JSON Backup
+            document.getElementById('export-json-btn').addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `cash-track-backup-${todayStr()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('تم تصدير النسخة الاحتياطية بنجاح');
+            });
+            document.getElementById('import-json-input').addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const parsed = JSON.parse(String(reader.result));
+                        state = Object.assign(defaultData(), parsed);
+                        saveState();
+                        renderAll();
+                        renderAssistant();
+                        showToast('تم استيراد البيانات بنجاح');
+                    } catch (err) {
+                        showToast('ملف JSON غير صالح');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            // Initial render
+            renderAll();
+            renderAssistant();
+        })();
+    </script>
+</body>
+</html>
